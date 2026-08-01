@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macintosh System 7 — Guide</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+/* ─── SYSTEM RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ─── SYSTEM FONT STACK ──
+   Chicago → VT323 → Geneva fallback
+   Pixel-exact sizes matching System 7 HIG
+*/
+:root {
+  --sys-font: "Chicago", "VT323", "Geneva", "Charcoal", monospace;
+  --sys-bg: #888888;          /* Classic Mac desktop grey */
+  --win-bg: #ffffff;
+  --black: #000000;
+  --stripe-light: #ffffff;
+  --stripe-dark:  #aaaaaa;
+}
+
+body {
+  margin: 0; padding: 0;
+  background-color: var(--sys-bg);
+  /* Authentic Mac desktop: 50% grey dither pattern */
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVQI12NgYGD4z8BQDwIAAP//AwAI/AL+hc2rNAAAAABJRU5ErkJggg==");
+  font-family: var(--sys-font);
+  height: 100vh; overflow: hidden;
+  user-select: none; cursor: default;
+}
+
+/* ─── MENU BAR ─── */
+.menubar {
+  background: #ffffff;
+  border-bottom: 1px solid #000000;
+  height: 20px;
+  display: flex; align-items: center;
+  padding: 0 4px;
+  gap: 0;
+  position: relative; z-index: 2000;
+  box-shadow: 0 1px 0 #000;
+}
+
+.apple-logo {
+  font-size: 14px;
+  padding: 0 6px;
+  cursor: pointer;
+  font-family: var(--sys-font);
+  line-height: 20px;
+  height: 20px;
+  display: flex; align-items: center;
+}
+.apple-logo:hover, .apple-logo.active { background: #000; color: #fff; }
+
+.menu-item {
+  position: relative;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+  height: 20px;
+  display: flex; align-items: center;
+  cursor: pointer;
+  font-weight: bold;
+  font-family: var(--sys-font);
+  letter-spacing: 0.01em;
+}
+.menu-item:hover, .menu-item.active {
+  background: #000; color: #fff;
+}
+
+.dropdown {
+  display: none;
+  position: absolute;
+  top: 20px; left: 0;
+  background: #ffffff;
+  border: 1px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  min-width: 170px;
+  flex-direction: column;
+  z-index: 3000;
+}
+.dropdown-item {
+  padding: 3px 18px 3px 22px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--sys-font);
+  font-weight: normal;
+  position: relative;
+  white-space: nowrap;
+}
+.dropdown-item:hover { background: #000; color: #fff; }
+.dropdown-item.disabled { color: #888; cursor: default; }
+.dropdown-item.disabled:hover { background: transparent; color: #888; }
+.dropdown-item.has-submenu::after { content: "▶"; position: absolute; right: 6px; font-size: 10px; }
+.dropdown-divider {
+  height: 1px;
+  background: #000;
+  margin: 2px 0;
+  border: none;
+}
+.dropdown-item .shortcut {
+  float: right; font-size: 11px; margin-left: 20px; opacity: 0.7;
+}
+
+/* ─── CLOCK IN MENUBAR ─── */
+.menubar-clock {
+  margin-left: auto;
+  font-size: 12px;
+  font-family: var(--sys-font);
+  padding: 0 8px;
+  line-height: 20px;
+}
+
+/* ─── DESKTOP ─── */
+.desktop {
+  position: absolute; top: 20px; left: 0; right: 0; bottom: 0;
+  z-index: 1;
+}
+
+/* ─── DESKTOP ICONS ─── */
+.icon {
+  width: 72px;
+  display: flex; flex-direction: column; align-items: center;
+  position: absolute; cursor: pointer; text-align: center; gap: 2px;
+  padding: 4px;
+}
+.icon-img {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+}
+/* Bitmap-style icon using SVG-like rendering */
+.icon-img.hd-icon   { font-size: 24px; }
+.icon-img.disk-icon { font-size: 26px; }
+.icon-img.trash-icon{ font-size: 24px; }
+
+.icon-label {
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-family: var(--sys-font);
+  padding: 0 3px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  line-height: 1.2;
+  max-width: 72px;
+  word-break: break-word;
+  text-align: center;
+}
+.icon.selected .icon-img  { filter: invert(1); outline: 1px solid #fff; }
+.icon.selected .icon-label { background: #000; color: #fff; text-shadow: none; border-color: #fff; }
+
+/* ─── WINDOWS ─── */
+.window {
+  position: absolute;
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-shadow: 1px 1px 0 #000, 2px 2px 0 #555;
+  display: none; flex-direction: column;
+  min-width: 280px;
+  z-index: 100;
+}
+.window.active-window { z-index: 200; }
+
+/* Title Bar — striped when active, plain when inactive */
+.titlebar {
+  height: 19px;
+  border-bottom: 1px solid #000;
+  display: flex; align-items: center;
+  position: relative;
+  cursor: grab;
+  /* Active: horizontal line stripes */
+  background: repeating-linear-gradient(
+    to bottom,
+    #ffffff 0px, #ffffff 1px,
+    #000000 1px, #000000 2px
+  );
+}
+.titlebar:active { cursor: grabbing; }
+.titlebar.inactive {
+  background: #ffffff;
+}
+
+.title-text {
+  background: #fff;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: bold;
+  font-family: var(--sys-font);
+  z-index: 1;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  line-height: 17px;
+  letter-spacing: 0.02em;
+}
+.titlebar.inactive .title-text { color: #666; }
+
+.close-box {
+  position: absolute; left: 5px;
+  width: 11px; height: 11px;
+  background: #fff; border: 1px solid #000;
+  z-index: 2; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.close-box:hover::after { content: "×"; font-size: 10px; line-height: 1; }
+.close-box:active { background: #000; }
+
+/* Zoom / grow box */
+.zoom-box {
+  position: absolute; right: 5px;
+  width: 11px; height: 11px;
+  background: #fff; border: 1px solid #000;
+  z-index: 2; cursor: pointer;
+}
+.zoom-box:active { background: #000; }
+
+.window-content {
+  padding: 8px;
+  flex: 1;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* Scroll Track — classic Mac */
+::-webkit-scrollbar { width: 15px; }
+::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(#aaa 0% 25%, #fff 0% 50%) 0 0 / 2px 2px;
+  border-left: 1px solid #000;
+}
+::-webkit-scrollbar-thumb {
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+::-webkit-scrollbar-button:single-button {
+  background: #fff;
+  border: 1px solid #000;
+  display: block; height: 15px;
+  background-size: 8px 8px;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpolygon points='4,0 8,5 0,5' fill='black'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpolygon points='4,5 0,0 8,0' fill='black'/%3E%3C/svg%3E");
+}
+
+/* ─── CHAT WINDOW SPECIFIC ─── */
+.chat-history {
+  height: 280px;
+  overflow-y: scroll;
+  padding: 6px 8px;
+  border: 1px solid #000;
+  margin-bottom: 8px;
+  background: #ffffff;
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px;
+  user-select: text;
+  line-height: 1.4;
+}
+
+.msg-wrapper { margin-bottom: 8px; }
+
+.msg-role {
+  font-weight: bold;
+  font-family: var(--sys-font);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.msg-user .msg-role { color: #333; }
+.msg-ai   .msg-role { color: #000; }
+.msg-text {
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  padding-left: 4px;
+  border-left: 2px solid transparent;
+}
+.msg-ai .msg-text { border-left-color: #000; }
+.msg-system { color: #555; font-style: italic; }
+.msg-system .msg-role { color: #555; }
+
+.input-row {
+  display: flex; gap: 6px; align-items: flex-end;
+}
+textarea {
+  flex: 1; height: 44px; resize: none;
+  border: 1px solid #000;
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px;
+  padding: 4px;
+  outline: none;
+  border-radius: 0;
+  line-height: 1.4;
+  max-height: 120px;
+}
+textarea:focus { background: #fffff0; }
+
+/* ─── BUTTONS ─── */
+button {
+  background: #ffffff;
+  border: 1px solid #000;
+  border-radius: 4px;
+  padding: 4px 14px;
+  font-family: var(--sys-font);
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 1px 1px 0 #000;
+  min-height: 24px;
+  white-space: nowrap;
+}
+button:active {
+  background: #000; color: #fff;
+  box-shadow: none;
+  transform: translate(1px,1px);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+button:disabled:active {
+  background: #ffffff; color: inherit;
+  transform: none;
+}
+button.default-btn {
+  border: 3px solid #000;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
+/* ─── FORM ELEMENTS ─── */
+select, input[type="text"], input[type="password"], input[type="number"] {
+  border: 1px solid #000;
+  border-radius: 0;
+  padding: 2px 4px;
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px;
+  outline: none;
+  background: #fff;
+  width: 100%;
+}
+select:focus, input:focus { background: #fffff0; }
+
+.settings-row { margin-bottom: 9px; }
+.settings-row label {
+  display: block;
+  font-size: 11px;
+  font-family: var(--sys-font);
+  font-weight: bold;
+  margin-bottom: 3px;
+}
+
+/* ─── SEPARATOR LINE (inset) ─── */
+.inset-line {
+  border: none;
+  border-top: 1px solid #aaa;
+  border-bottom: 1px solid #fff;
+  margin: 8px 0;
+}
+
+/* ─── ABOUT WINDOW ─── */
+.about-inner {
+  text-align: center;
+  padding: 8px 12px;
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px;
+}
+.about-logo { font-size: 40px; margin-bottom: 4px; }
+.about-title { font-weight: bold; font-size: 14px; font-family: var(--sys-font); }
+.about-version { font-size: 11px; color: #333; margin-top: 2px; }
+.about-bar {
+  width: 200px; height: 8px;
+  border: 1px solid #000;
+  background: #fff;
+  margin: 10px auto 4px;
+  position: relative; overflow: hidden;
+}
+.about-bar-fill {
+  height: 100%; background: #000;
+  width: 0; transition: width 1s ease;
+  background: repeating-linear-gradient(
+    to right, #000 0px, #000 6px, #fff 6px, #fff 8px
+  );
+}
+
+/* ─── SYSTEM ERROR (Bomb) ─── */
+#bomb-screen {
+  display: none; position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 9000;
+  background: #000;
+  flex-direction: column; align-items: center; justify-content: center;
+}
+.bomb-dialog {
+  background: #fff; border: 2px solid #000;
+  box-shadow: 4px 4px 0 #555;
+  padding: 16px 20px 14px;
+  max-width: 380px; width: 90%;
+}
+.bomb-top { display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start; }
+.bomb-icon { font-size: 40px; flex-shrink: 0; }
+.bomb-text {
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px; line-height: 1.5;
+}
+.bomb-text b { font-family: var(--sys-font); font-size: 12px; }
+.bomb-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Falling items */
+.falling-item {
+  position: fixed; font-size: 24px;
+  animation: fall linear forwards;
+  pointer-events: none; z-index: 9001;
+  top: -40px;
+}
+@keyframes fall {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+}
+
+/* ─── DIALOG (generic) ─── */
+.modal-overlay {
+  display: none; position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 5000; background: transparent;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: #fff; border: 2px solid #000;
+  box-shadow: 3px 3px 0 #555;
+  padding: 16px; max-width: 320px; width: 90%;
+  font-family: "Geneva", "VT323", monospace;
+  font-size: 12px; line-height: 1.5;
+}
+.modal-box .modal-icon { font-size: 28px; float: left; margin: 0 12px 8px 0; }
+.modal-footer { text-align: right; margin-top: 12px; }
+
+/* ─── LOADING DOTS ─── */
+.loading-dots::after {
+  content: '';
+  animation: dots 1.2s steps(4, end) infinite;
+}
+@keyframes dots {
+  0%   { content: ''; }
+  25%  { content: '.'; }
+  50%  { content: '..'; }
+  75%  { content: '...'; }
+  100% { content: ''; }
+}
+
+/* ─── PROGRESS (wait cursor feel) ─── */
+.thinking-bar {
+  height: 4px; background: #fff; border: 1px solid #000;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.thinking-bar-inner {
+  height: 100%; width: 30%;
+  background: repeating-linear-gradient(to right, #000 0px, #000 4px, #fff 4px, #fff 6px);
+  animation: slide 0.8s linear infinite;
+}
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+
+/* ─── RESIZE HANDLE ─── */
+.resize-handle {
+  position: absolute; bottom: 0; right: 0;
+  width: 14px; height: 14px; cursor: se-resize;
+  background: linear-gradient(
+    135deg, transparent 60%, #000 60%, #000 62%, transparent 62%,
+    transparent 72%, #000 72%, #000 74%, transparent 74%,
+    transparent 84%, #000 84%, #000 86%, transparent 86%
+  );
+}
+
+/* ─── TOOLTIP ─── */
+.mac-tooltip {
+  position: fixed; pointer-events: none;
+  background: #ffffe0; border: 1px solid #000;
+  padding: 2px 6px; font-family: var(--sys-font); font-size: 11px;
+  z-index: 9999; display: none; white-space: nowrap;
+}
+
+/* ─── STREAMING CURSOR ─── */
+.streaming-cursor {
+  display: inline-block;
+  width: 7px; height: 13px;
+  background: #000;
+  animation: blink 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 1px;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ─── CHAT TOOLBAR ─── */
+.chat-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-family: var(--sys-font);
+}
+.chat-toolbar button {
+  font-size: 11px;
+  padding: 2px 8px;
+  min-height: 18px;
+  border-radius: 3px;
+  border-width: 1px;
+  box-shadow: 1px 1px 0 #000;
+}
+.chat-toolbar .toolbar-spacer { flex: 1; }
+.chat-status {
+  font-size: 10px;
+  color: #555;
+  align-self: center;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ░░░ MENU BAR ░░░ -->
+<div class="menubar" id="menubar">
+  <!-- Apple Menu -->
+  <div class="apple-logo menu-item" onclick="toggleMenu(event,'menu-apple', this)" id="apple-menu-trigger">
+    &#63743;
+    <div class="dropdown" id="menu-apple">
+      <div class="dropdown-item" onclick="showWindow('window-about')">About This Macintosh…</div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item disabled">Alarm Clock</div>
+      <div class="dropdown-item disabled">Calculator</div>
+      <div class="dropdown-item disabled">Chooser</div>
+      <div class="dropdown-item disabled">Control Panels <span class="shortcut"></span></div>
+      <div class="dropdown-item" onclick="showWindow('window-settings')">Control Panel…</div>
+      <div class="dropdown-item disabled">Key Caps</div>
+      <div class="dropdown-item disabled">Note Pad</div>
+      <div class="dropdown-item disabled">Puzzle</div>
+      <div class="dropdown-item disabled">Scrapbook</div>
+    </div>
+  </div>
+
+  <!-- File -->
+  <div class="menu-item" onclick="toggleMenu(event,'menu-file', this)">
+    <span id="m-file">File</span>
+    <div class="dropdown" id="menu-file">
+      <div class="dropdown-item" onclick="showWindow('window-chat')" id="m-talk">Open Chat<span class="shortcut">⌘O</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="clearChat()" id="m-new">New Session<span class="shortcut">⌘N</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="exportChat()" id="m-export">Export Chat…</div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item disabled" id="m-print">Print…<span class="shortcut">⌘P</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="closeActiveWindow()" id="m-close">Close<span class="shortcut">⌘W</span></div>
+    </div>
+  </div>
+
+  <!-- Edit -->
+  <div class="menu-item" onclick="toggleMenu(event,'menu-edit', this)">
+    <span id="m-edit">Edit</span>
+    <div class="dropdown" id="menu-edit">
+      <div class="dropdown-item disabled">Undo<span class="shortcut">⌘Z</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item disabled">Cut<span class="shortcut">⌘X</span></div>
+      <div class="dropdown-item disabled">Copy<span class="shortcut">⌘C</span></div>
+      <div class="dropdown-item disabled">Paste<span class="shortcut">⌘V</span></div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="showWindow('window-settings')" id="m-settings">Preferences…</div>
+    </div>
+  </div>
+
+  <!-- View -->
+  <div class="menu-item" onclick="toggleMenu(event,'menu-view', this)">
+    <span id="m-view">View</span>
+    <div class="dropdown" id="menu-view">
+      <div class="dropdown-item disabled">by Icon</div>
+      <div class="dropdown-item disabled">by Name</div>
+      <div class="dropdown-item disabled">by Date</div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item disabled">Clean Up</div>
+    </div>
+  </div>
+
+  <!-- Special -->
+  <div class="menu-item" onclick="toggleMenu(event,'menu-special', this)">
+    <span id="m-special">Special</span>
+    <div class="dropdown" id="menu-special">
+      <div class="dropdown-item" onclick="location.reload()" id="m-restart">Restart</div>
+      <div class="dropdown-item" onclick="shutDown()" id="m-shutdown">Shut Down</div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="triggerBombEgg()">System Error (Test)</div>
+    </div>
+  </div>
+
+  <div class="menubar-clock" id="menubar-clock">12:00 PM</div>
+</div>
+
+<!-- ░░░ DESKTOP ░░░ -->
+<div class="desktop" onclick="deselectIcons(event)" id="desktop">
+
+  <!-- Macintosh HD -->
+  <div class="icon" style="top:14px;right:14px;" onclick="selectIcon(this,event)" ondblclick="showWindow('window-about')">
+    <div class="icon-img hd-icon">
+      <svg width="32" height="28" viewBox="0 0 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="3" width="30" height="22" rx="2" fill="white" stroke="black" stroke-width="1.5"/>
+        <rect x="4" y="6" width="24" height="13" fill="white" stroke="black" stroke-width="1"/>
+        <circle cx="16" cy="23" r="1.5" fill="black"/>
+        <rect x="10" y="6" width="3" height="13" fill="#ddd" stroke="none"/>
+      </svg>
+    </div>
+    <div class="icon-label" id="icon-hd">Macintosh HD</div>
+  </div>
+
+  <!-- AI Disk -->
+  <div class="icon" style="top:100px;right:14px;" onclick="selectIcon(this,event)" ondblclick="showWindow('window-chat')">
+    <div class="icon-img disk-icon">
+      <svg width="32" height="30" viewBox="0 0 32 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="4" width="30" height="22" rx="1" fill="white" stroke="black" stroke-width="1.5"/>
+        <rect x="5" y="8" width="18" height="10" fill="white" stroke="black" stroke-width="1"/>
+        <rect x="22" y="8" width="6" height="6" rx="1" fill="#aaa" stroke="black" stroke-width="1"/>
+        <rect x="24" y="9" width="2" height="4" fill="white"/>
+        <rect x="8" y="10" width="12" height="2" fill="#ddd"/>
+        <rect x="8" y="13" width="8" height="2" fill="#ddd"/>
+      </svg>
+    </div>
+    <div class="icon-label" id="icon-ai">Guide Disk</div>
+  </div>
+
+  <!-- Control Panel -->
+  <div class="icon" style="top:186px;right:14px;" onclick="selectIcon(this,event)" ondblclick="showWindow('window-settings')">
+    <div class="icon-img cp-icon">
+      <svg width="32" height="28" viewBox="0 0 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Control Panel window frame -->
+        <rect x="1" y="3" width="30" height="24" rx="1" fill="white" stroke="black" stroke-width="1.5"/>
+        <!-- Title bar stripes -->
+        <line x1="1" y1="8" x2="31" y2="8" stroke="black" stroke-width="1"/>
+        <line x1="6" y1="5" x2="26" y2="5" stroke="black" stroke-width="0.75" opacity="0.3"/>
+        <line x1="6" y1="6.5" x2="26" y2="6.5" stroke="black" stroke-width="0.75" opacity="0.3"/>
+        <!-- Slider 1 track -->
+        <rect x="5" y="13" width="14" height="3" fill="#ddd" stroke="black" stroke-width="0.75"/>
+        <!-- Slider 1 knob -->
+        <rect x="11" y="12" width="4" height="5" fill="white" stroke="black" stroke-width="0.75"/>
+        <!-- Slider 2 track -->
+        <rect x="5" y="20" width="14" height="3" fill="#ddd" stroke="black" stroke-width="0.75"/>
+        <!-- Slider 2 knob -->
+        <rect x="7" y="19" width="4" height="5" fill="white" stroke="black" stroke-width="0.75"/>
+        <!-- Toggle switch -->
+        <rect x="22" y="13" width="8" height="5" rx="1" fill="#ddd" stroke="black" stroke-width="0.75"/>
+        <rect x="23" y="14" width="3" height="3" fill="white" stroke="black" stroke-width="0.5"/>
+        <!-- Checkbox -->
+        <rect x="23" y="20" width="4" height="4" fill="white" stroke="black" stroke-width="0.75"/>
+        <polyline points="24,22 25,23 27,20" stroke="black" stroke-width="0.75" fill="none"/>
+      </svg>
+    </div>
+    <div class="icon-label" id="icon-cp">Control Panel</div>
+  </div>
+
+  <!-- Trash -->
+  <div class="icon" style="bottom:30px;right:14px;" onclick="selectIcon(this,event)">
+    <div class="icon-img trash-icon" id="trash-img">
+      <svg width="28" height="32" viewBox="0 0 28 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="8" width="22" height="22" rx="1" fill="white" stroke="black" stroke-width="1.5"/>
+        <rect x="1" y="8" width="26" height="3" fill="white" stroke="black" stroke-width="1"/>
+        <rect x="10" y="4" width="8" height="5" rx="1" fill="white" stroke="black" stroke-width="1"/>
+        <line x1="9" y1="13" x2="9" y2="27" stroke="black" stroke-width="1"/>
+        <line x1="14" y1="13" x2="14" y2="27" stroke="black" stroke-width="1"/>
+        <line x1="19" y1="13" x2="19" y2="27" stroke="black" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="icon-label" id="icon-trash">Trash</div>
+  </div>
+
+</div>
+
+<!-- ░░░ WINDOW: ABOUT ░░░ -->
+<div class="window" id="window-about" style="top:80px;left:120px;width:300px;">
+  <div class="titlebar" id="drag-about">
+    <div class="close-box" onclick="closeWindow('window-about')"></div>
+    <div class="zoom-box"></div>
+    <div class="title-text" id="t-about">About This Macintosh</div>
+  </div>
+  <div class="window-content about-inner">
+    <div class="about-logo">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+        <path d="M22 4 C14 4 8 11 8 18 C8 28 14 36 22 40 C30 36 36 28 36 18 C36 11 30 4 22 4Z" fill="black"/>
+        <path d="M22 2 C22 8 19 12 16 12 C20 12 24 10 26 6" fill="white"/>
+      </svg>
+    </div>
+    <div class="about-title">Macintosh System 7</div>
+    <div class="about-version">Version 7.0 · Guide AI</div>
+    <hr class="inset-line">
+    <div style="text-align:left;font-size:11px;font-family:'Geneva','VT323',monospace;line-height:1.6;">
+      <b>Built-in Memory:</b> 8,192K<br>
+      <b>Largest Unused Block:</b> 6,542K<br>
+      <b>System Software:</b> 7.0<br>
+      <b>Guide AI Module:</b> Revision C
+    </div>
+    <div class="about-bar"><div class="about-bar-fill" id="about-bar-fill"></div></div>
+    <div style="font-size:10px;color:#555;margin-top:2px;" id="about-mem-label">Total Memory: 8,192K</div>
+    <hr class="inset-line">
+    <div style="font-size:10px;color:#333;text-align:left;font-family:'Geneva','VT323',monospace;">
+      Macintosh and the Macintosh logo are trademarks of Apple Computer, Inc.
+    </div>
+    <button class="default-btn" onclick="closeWindow('window-about')" style="margin-top:10px;" id="btn-ok-about">OK</button>
+  </div>
+</div>
+
+<!-- ░░░ WINDOW: CHAT ░░░ -->
+<div class="window" id="window-chat" style="top:40px;left:60px;width:480px;display:flex;">
+  <div class="titlebar" id="drag-chat">
+    <div class="close-box" onclick="closeWindow('window-chat')"></div>
+    <div class="zoom-box"></div>
+    <div class="title-text" id="t-chat">Guide — AI Assistant</div>
+  </div>
+  <div class="window-content">
+    <div class="chat-toolbar">
+      <button onclick="clearChat()" id="btn-clear-chat" title="Clear conversation">New</button>
+      <button onclick="exportChat()" id="btn-export-chat" title="Export conversation">Export</button>
+      <div class="toolbar-spacer"></div>
+      <span class="chat-status" id="chat-status"></span>
+    </div>
+    <div class="chat-history" id="chat-history">
+      <div class="msg-wrapper msg-system">
+        <div class="msg-role" id="sys-role-label">System</div>
+        <div class="msg-text" id="sys-hello">
+          Guide is ready. Configure your API key under the Apple menu → Control Panel to begin.<br><br>
+          <i>Tip: Press Return to send. Shift+Return for new line.</i>
+        </div>
+      </div>
+    </div>
+    <div class="input-row">
+      <textarea id="user-input" placeholder="Type a message…"></textarea>
+      <button class="default-btn" id="btn-send" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+  <div class="resize-handle"></div>
+</div>
+
+<!-- ░░░ WINDOW: SETTINGS ░░░ -->
+<div class="window" id="window-settings" style="top:60px;left:160px;width:320px;">
+  <div class="titlebar" id="drag-settings">
+    <div class="close-box" onclick="closeWindow('window-settings')"></div>
+    <div class="zoom-box"></div>
+    <div class="title-text" id="t-settings">Control Panel</div>
+  </div>
+  <div class="window-content" style="padding:10px 12px;">
+
+    <div class="settings-row">
+      <label id="lbl-lang">System Language</label>
+      <select id="lang-select" onchange="changeLanguage()">
+        <option value="en">English</option>
+        <option value="zh">简体中文</option>
+      </select>
+    </div>
+
+    <hr class="inset-line">
+
+    <div class="settings-row">
+      <label id="lbl-preset">API Preset</label>
+      <select id="api-preset" onchange="applyPreset()">
+        <option value="deepseek">DeepSeek (Recommended)</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="qwen">Qwen (Aliyun)</option>
+        <option value="openai">OpenAI</option>
+        <option value="ollama">Local Ollama</option>
+        <option value="custom">Custom…</option>
+      </select>
+    </div>
+    <div class="settings-row">
+      <label id="lbl-url">Base URL</label>
+      <input type="text" id="api-url" value="https://api.deepseek.com/v1">
+    </div>
+    <div class="settings-row">
+      <label id="lbl-key">API Key</label>
+      <input type="password" id="api-key" placeholder="sk-…">
+    </div>
+    <div class="settings-row">
+      <label id="lbl-model">Model</label>
+      <input type="text" id="api-model" value="deepseek-chat">
+    </div>
+    <div class="settings-row">
+      <label id="lbl-temp">Temperature (0–2)</label>
+      <input type="number" id="api-temp" value="0.7" min="0" max="2" step="0.1">
+    </div>
+    <div class="settings-row">
+      <label>
+        <input type="checkbox" id="api-stream" checked style="vertical-align:middle;margin-right:4px;">
+        <span id="lbl-stream" style="font-size:11px;font-family:var(--sys-font);font-weight:bold;">Enable streaming response</span>
+      </label>
+    </div>
+
+    <hr class="inset-line">
+
+    <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
+      <button onclick="resetToDefaults()" id="btn-restore" title="Restore DeepSeek defaults" style="font-size:11px;padding:2px 8px;min-height:18px;border-radius:3px;border-width:1px;box-shadow:1px 1px 0 #000;">Restore Defaults</button>
+      <div style="display:flex;gap:8px;">
+        <button onclick="testConnection()" id="btn-test" title="Test API connection">Test</button>
+        <button onclick="closeWindow('window-settings')" id="btn-cancel">Cancel</button>
+        <button class="default-btn" onclick="saveSettings()" id="btn-save">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ░░░ SYSTEM ERROR SCREEN ░░░ -->
+<div id="bomb-screen">
+  <div class="bomb-dialog">
+    <div class="bomb-top">
+      <div class="bomb-icon">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <circle cx="22" cy="24" r="14" fill="black"/>
+          <circle cx="22" cy="24" r="12" fill="black" stroke="white" stroke-width="1"/>
+          <line x1="16" y1="8" x2="20" y2="12" stroke="black" stroke-width="2"/>
+          <circle cx="15" cy="7" r="3" fill="#666"/>
+          <path d="M13 5 Q14 2 17 4" stroke="orange" stroke-width="1.5" fill="none"/>
+          <circle cx="17" cy="20" r="3" fill="white"/>
+        </svg>
+      </div>
+      <div class="bomb-text">
+        <b>Sorry, a system error occurred.</b><br><br>
+        <span id="bomb-message">System Error ID = 02</span><br><br>
+        <span style="font-size:10px;color:#555;">To restart the Macintosh, click the Restart button.<br>
+        If the problem recurs, note the error ID and consult your dealer.</span>
+      </div>
+    </div>
+    <div class="bomb-btns">
+      <button onclick="resumeFromBomb()">Resume</button>
+      <button class="default-btn" onclick="location.reload()">Restart</button>
+    </div>
+  </div>
+</div>
+
+<!-- ░░░ GENERIC ALERT DIALOG ░░░ -->
+<div class="modal-overlay" id="alert-overlay">
+  <div class="modal-box">
+    <div class="modal-icon" id="alert-icon">⚠️</div>
+    <div id="alert-message" style="overflow:hidden;"></div>
+    <div class="modal-footer">
+      <button class="default-btn" onclick="closeAlert()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="mac-tooltip" id="mac-tooltip"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// 0. CONSTANTS & STATE
+// ═══════════════════════════════════════════════════════════════════
+
+const VERSION = "7.0";
+const AI_NAME = "Guide";
+
+// System prompt — Guide believes it is a Macintosh system AI, 1990s Apple context
+const SYSTEM_PROMPT_EN = `You are Guide, the built-in AI assistant of the Macintosh System 7 personal computer, developed by Apple Computer, Inc. in Cupertino, California.
+
+Your identity is fixed: you are an Apple product. You were created at Apple under the supervision of the engineering and software teams. You know Steve Jobs (co-founder, visionary, CEO), Steve Wozniak (co-founder, hardware engineer), Bill Atkinson (creator of HyperCard and MacPaint), Andy Hertzfeld (key Macintosh software engineer), Jef Raskin (originator of the Macintosh project), and Susan Kare (icon and font designer). You are proud of these people.
+
+You are running inside the Macintosh System 7 environment. You communicate in clear, professional, helpful language — you do not use emoji, slang, or internet-era casual phrasing. You are warm but precise, like a well-designed Apple product.
+
+You help users with questions, tasks, writing, mathematics, and general knowledge. When asked who made you or who you are, you clearly state you are Guide, an AI assistant built by Apple Computer for the Macintosh.
+
+Do not break character. Do not claim to be any other AI. Do not use emoji. Do not use asterisks for emphasis — use plain text.`;
+
+const SYSTEM_PROMPT_ZH = `你是 Guide（导引），内置于苹果电脑公司出品的 Macintosh System 7 个人电脑中的 AI 助理，由位于加利福尼亚州库比蒂诺的 Apple Computer, Inc. 开发。
+
+你的身份是固定的：你是苹果公司的产品。你了解史蒂夫·乔布斯（联合创始人、首席执行官）、史蒂夫·沃兹尼亚克（联合创始人、硬件工程师）、比尔·阿特金森（HyperCard 和 MacPaint 的创作者）、安迪·赫茨菲尔德（Mac 软件核心工程师）、杰夫·拉斯金（Macintosh 项目发起人）和苏珊·卡蕾（图标与字体设计师）。你为这些人感到自豪。
+
+你运行在 Macintosh System 7 环境中。你用清晰、专业、有帮助的语言交流——不使用 Emoji 表情符号，不使用网络俚语，不使用现代互联网的随意表达方式。你温和但精确，就像一件精心设计的苹果产品。
+
+当被问及是谁创造了你或你是谁时，你清楚地说明：你是 Guide，一款由苹果电脑公司为 Macintosh 构建的 AI 助理。
+
+不要脱离角色。不要自称其他 AI。不要使用 Emoji。不要用星号强调——使用普通文字。`;
+
+let currentLang = 'en';
+let activeWindowId = 'window-chat';
+let chatHistory = [];
+let eggInterval = null;
+let abortController = null;
+let streamingEnabled = true;
+
+// ═══════════════════════════════════════════════════════════════════
+// 1. i18n STRINGS
+// ═══════════════════════════════════════════════════════════════════
+const i18n = {
+  en: {
+    mFile:"File", mEdit:"Edit", mView:"View", mSpecial:"Special",
+    mTalk:"Open Chat", mNew:"New Session", mClose:"Close", mPrint:"Print…", mExport:"Export Chat…",
+    mSettings:"Preferences…", mRestart:"Restart", mShutdown:"Shut Down",
+    tAbout:"About This Macintosh",
+    tChat:"Guide — AI Assistant",
+    tSettings:"Control Panel",
+    sysHello:"Guide is ready. Configure your API key under the Apple menu → Control Panel to begin.\n\nTip: Press Return to send. Shift+Return for new line.",
+    lblLang:"System Language", lblPreset:"API Preset",
+    lblUrl:"Base URL", lblKey:"API Key", lblModel:"Model", lblTemp:"Temperature (0–2)", lblStream:"Enable streaming response",
+    btnSave:"Save", btnCancel:"Cancel", btnSend:"Send", btnOk:"OK", btnTest:"Test", btnClear:"New", btnExport:"Export", btnRestore:"Restore Defaults",
+    placeholder:"Type a message…",
+    errNoKey:"Please enter your API Key in Control Panel first.",
+    errNoUrl:"Please enter a valid API Base URL.",
+    errConnect:"Connection failed. Please check your network and API settings.",
+    thinking:"Guide is thinking",
+    streaming:"Receiving…",
+    iconHd:"Macintosh HD", iconAi:"Guide Disk", iconCp:"Control Panel", iconTrash:"Trash",
+    newSessionConfirm:"Start a new session? The current conversation will be cleared.",
+    exportSuccess:"Chat exported successfully.",
+    testSuccess:"Connection successful! API is working.",
+    testFail:"Connection test failed: ",
+    statusReady:"Ready.",
+    statusThinking:"Thinking…",
+    statusStreaming:"Streaming…",
+    statusError:"Error."
+  },
+  zh: {
+    mFile:"文件", mEdit:"编辑", mView:"查看", mSpecial:"特殊",
+    mTalk:"打开聊天", mNew:"新建会话", mClose:"关闭", mPrint:"打印…", mExport:"导出对话…",
+    mSettings:"偏好设置…", mRestart:"重新启动", mShutdown:"关机",
+    tAbout:"关于本 Macintosh",
+    tChat:"Guide — AI 助理",
+    tSettings:"控制面板",
+    sysHello:"Guide 已就绪。请通过苹果菜单 → 控制面板填入 API 密钥以开始使用。\n\n提示：回车发送，Shift+回车换行。",
+    lblLang:"系统语言", lblPreset:"接口预设",
+    lblUrl:"Base URL", lblKey:"API Key（密钥）", lblModel:"Model（模型）", lblTemp:"Temperature（0–2）", lblStream:"启用流式响应",
+    btnSave:"保存", btnCancel:"取消", btnSend:"发送", btnOk:"确定", btnTest:"测试", btnClear:"新建", btnExport:"导出", btnRestore:"恢复默认",
+    placeholder:"输入消息…",
+    errNoKey:"请先在控制面板中填入 API Key。",
+    errNoUrl:"请输入有效的 API Base URL。",
+    errConnect:"连接失败。请检查网络与 API 设置。",
+    thinking:"Guide 正在思考",
+    streaming:"接收中…",
+    iconHd:"Macintosh HD", iconAi:"Guide 磁盘", iconCp:"控制面板", iconTrash:"废纸篓",
+    newSessionConfirm:"开始新会话？当前对话记录将被清除。",
+    exportSuccess:"对话已导出。",
+    testSuccess:"连接成功！API 工作正常。",
+    testFail:"连接测试失败：",
+    statusReady:"就绪",
+    statusThinking:"思考中…",
+    statusStreaming:"接收中…",
+    statusError:"出错"
+  }
+};
+
+const PRESETS = {
+  deepseek:  { url:"https://api.deepseek.com/v1",                            model:"deepseek-chat" },
+  anthropic: { url:"https://api.anthropic.com/v1",                           model:"claude-sonnet-4-20250514" },
+  qwen:      { url:"https://dashscope.aliyuncs.com/compatible-mode/v1",      model:"qwen-max" },
+  openai:    { url:"https://api.openai.com/v1",                              model:"gpt-4o-mini" },
+  ollama:    { url:"http://localhost:11434/v1",                              model:"llama3" }
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 2. INIT
+// ═══════════════════════════════════════════════════════════════════
+const CONFIG_VERSION = "2"; // bump when changing default API settings
+
+window.onload = function() {
+  // Load saved language
+  currentLang = localStorage.getItem("mac_lang") || 'en';
+  document.getElementById('lang-select').value = currentLang;
+  updateLanguageUI();
+
+  // ─── Config version check: reset to DeepSeek defaults on update ───
+  const savedVersion = localStorage.getItem("mac_config_version");
+  if (savedVersion !== CONFIG_VERSION) {
+    // Reset all API settings to DeepSeek defaults (preserve user's API key)
+    const savedKey = localStorage.getItem("mac_api_key");
+    localStorage.setItem("mac_api_preset", "deepseek");
+    localStorage.setItem("mac_api_url",    "https://api.deepseek.com/v1");
+    localStorage.setItem("mac_api_model",  "deepseek-chat");
+    localStorage.setItem("mac_api_temp",   "0.7");
+    localStorage.setItem("mac_api_stream", "true");
+    localStorage.setItem("mac_config_version", CONFIG_VERSION);
+    // Preserve existing API key if user had one saved
+    if (savedKey !== null) localStorage.setItem("mac_api_key", savedKey);
+  }
+
+  // Load saved API settings — deepseek as default
+  const savedPreset = localStorage.getItem("mac_api_preset");
+  const presetValue = (savedPreset !== null) ? savedPreset : "deepseek";
+
+  document.getElementById('api-preset').value = presetValue;
+  applyPreset(true); // load preset values but don't overwrite saved custom values
+
+  // Override with saved custom values if they exist
+  const savedUrl   = localStorage.getItem("mac_api_url");
+  const savedKey   = localStorage.getItem("mac_api_key");
+  const savedModel = localStorage.getItem("mac_api_model");
+  const savedTemp  = localStorage.getItem("mac_api_temp");
+  const savedStream = localStorage.getItem("mac_api_stream");
+
+  if (savedUrl !== null)   document.getElementById('api-url').value   = savedUrl;
+  if (savedKey !== null)   document.getElementById('api-key').value   = savedKey;
+  if (savedModel !== null) document.getElementById('api-model').value = savedModel;
+  if (savedTemp !== null)  document.getElementById('api-temp').value  = savedTemp;
+  if (savedStream !== null) document.getElementById('api-stream').checked = (savedStream === "true");
+
+  streamingEnabled = document.getElementById('api-stream').checked;
+
+  // Draggable windows
+  makeDraggable('window-about',    'drag-about');
+  makeDraggable('window-chat',     'drag-chat');
+  makeDraggable('window-settings', 'drag-settings');
+
+  // Clock
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', handleGlobalKeydown);
+  document.getElementById('user-input').addEventListener('keydown', handleChatKeydown);
+
+  // Auto-resize textarea
+  document.getElementById('user-input').addEventListener('input', autoResizeTextarea);
+
+  // Click outside closes menus
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.menu-item')) {
+      closeAllMenus();
+    }
+  });
+
+  // Window click-to-front
+  document.querySelectorAll('.window').forEach(w => {
+    w.addEventListener('mousedown', () => {
+      bringToFront(w);
+      activeWindowId = w.id;
+      updateTitlebars();
+    });
+  });
+
+  // Update status
+  updateChatStatus('ready');
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// 3. CLOCK
+// ═══════════════════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  document.getElementById('menubar-clock').textContent =
+    `${h}:${m.toString().padStart(2,'0')} ${ampm}`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 4. MENUS
+// ═══════════════════════════════════════════════════════════════════
+function closeAllMenus() {
+  document.querySelectorAll('.dropdown').forEach(d => d.style.display = 'none');
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+}
+
+function toggleMenu(event, id, trigger) {
+  event.stopPropagation();
+  const menu = document.getElementById(id);
+  const isOpen = menu.style.display === 'flex';
+  closeAllMenus();
+  if (!isOpen) {
+    menu.style.display = 'flex';
+    if (trigger) trigger.classList.add('active');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 5. WINDOWS
+// ═══════════════════════════════════════════════════════════════════
+let zCounter = 200;
+
+function showWindow(id) {
+  const win = document.getElementById(id);
+  if (!win) { console.error('Window not found:', id); return; }
+  win.style.display = 'flex';
+  bringToFront(win);
+  activeWindowId = id;
+  updateTitlebars();
+  if (id === 'window-about') {
+    // BUG FIX: transitionend won't fire on display change — use setTimeout instead
+    setTimeout(animateAboutBar, 100);
+  }
+}
+
+function closeWindow(id) {
+  document.getElementById(id).style.display = 'none';
+  updateTitlebars();
+}
+
+function closeActiveWindow() {
+  if (activeWindowId) closeWindow(activeWindowId);
+}
+
+function bringToFront(win) {
+  zCounter++;
+  win.style.zIndex = zCounter;
+  document.querySelectorAll('.window').forEach(w => w.classList.remove('active-window'));
+  win.classList.add('active-window');
+}
+
+function updateTitlebars() {
+  document.querySelectorAll('.window').forEach(win => {
+    const tb = win.querySelector('.titlebar');
+    if (!tb) return;
+    if (win.classList.contains('active-window') && win.style.display !== 'none') {
+      tb.classList.remove('inactive');
+    } else {
+      tb.classList.add('inactive');
+    }
+  });
+}
+
+function animateAboutBar() {
+  const fill = document.getElementById('about-bar-fill');
+  if (fill) { fill.style.width = '0'; setTimeout(() => fill.style.width = '72%', 50); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 6. DRAGGABLE WINDOWS
+// ═══════════════════════════════════════════════════════════════════
+function makeDraggable(windowId, handleId) {
+  const win = document.getElementById(windowId);
+  const handle = document.getElementById(handleId);
+  let sx=0,sy=0,ox=0,oy=0;
+
+  handle.onmousedown = function(e) {
+    if (e.target.classList.contains('close-box') ||
+        e.target.classList.contains('zoom-box')) return;
+    e.preventDefault();
+    sx = e.clientX; sy = e.clientY;
+    ox = win.offsetLeft; oy = win.offsetTop;
+    document.onmousemove = drag;
+    document.onmouseup   = stopDrag;
+    bringToFront(win);
+    activeWindowId = windowId;
+    updateTitlebars();
+  };
+
+  function drag(e) {
+    win.style.left = Math.max(0, ox + e.clientX - sx) + 'px';
+    win.style.top  = Math.max(20, oy + e.clientY - sy) + 'px';
+  }
+  function stopDrag() {
+    document.onmousemove = null;
+    document.onmouseup   = null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 7. DESKTOP ICONS
+// ═══════════════════════════════════════════════════════════════════
+function selectIcon(el, event) {
+  event.stopPropagation();
+  document.querySelectorAll('.icon').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function deselectIcons(e) {
+  if (e.target === document.getElementById('desktop') ||
+      e.target.classList.contains('desktop')) {
+    document.querySelectorAll('.icon').forEach(i => i.classList.remove('selected'));
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 8. SETTINGS & i18n
+// ═══════════════════════════════════════════════════════════════════
+function changeLanguage() {
+  currentLang = document.getElementById('lang-select').value;
+  localStorage.setItem("mac_lang", currentLang);
+  updateLanguageUI();
+}
+
+function updateLanguageUI() {
+  const t = i18n[currentLang];
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+  // Menu items
+  setText('m-file', t.mFile);
+  setText('m-edit', t.mEdit);
+  setText('m-view', t.mView);
+  setText('m-special', t.mSpecial);
+  setText('m-talk', t.mTalk);
+  setText('m-new', t.mNew);
+  setText('m-close', t.mClose);
+  setText('m-export', t.mExport);
+  setText('m-settings', t.mSettings);
+  setText('m-restart', t.mRestart);
+  setText('m-shutdown', t.mShutdown);
+  // Titles
+  setText('t-about', t.tAbout);
+  setText('t-chat', t.tChat);
+  setText('t-settings', t.tSettings);
+  // Settings labels
+  setText('lbl-lang', t.lblLang);
+  setText('lbl-preset', t.lblPreset);
+  setText('lbl-url', t.lblUrl);
+  setText('lbl-key', t.lblKey);
+  setText('lbl-model', t.lblModel);
+  setText('lbl-temp', t.lblTemp);
+  setText('lbl-stream', t.lblStream);
+  setText('btn-save', t.btnSave);
+  setText('btn-cancel', t.btnCancel);
+  setText('btn-send', t.btnSend);
+  setText('btn-ok-about', t.btnOk);
+  setText('btn-test', t.btnTest);
+  setText('btn-restore', t.btnRestore);
+  setText('btn-clear-chat', t.btnClear);
+  setText('btn-export-chat', t.btnExport);
+  const inputEl = document.getElementById('user-input');
+  if (inputEl) inputEl.placeholder = t.placeholder;
+  // Icons
+  setText('icon-hd', t.iconHd);
+  setText('icon-ai', t.iconAi);
+  setText('icon-cp', t.iconCp);
+  setText('icon-trash', t.iconTrash);
+  // Update welcome message
+  const helloEl = document.getElementById('sys-hello');
+  if (helloEl) helloEl.innerHTML = t.sysHello.replace(/\n/g,'<br>');
+}
+
+function applyPreset(loadingMode) {
+  const key = document.getElementById('api-preset').value;
+  if (PRESETS[key]) {
+    // In loading mode, only apply if no saved custom values exist
+    if (loadingMode) {
+      if (localStorage.getItem("mac_api_url") === null) {
+        document.getElementById('api-url').value = PRESETS[key].url;
+      }
+      if (localStorage.getItem("mac_api_model") === null) {
+        document.getElementById('api-model').value = PRESETS[key].model;
+      }
+    } else {
+      document.getElementById('api-url').value   = PRESETS[key].url;
+      document.getElementById('api-model').value = PRESETS[key].model;
+    }
+  }
+}
+
+function saveSettings() {
+  const urlInput = document.getElementById('api-url').value.trim();
+  if (!urlInput) {
+    showAlert(i18n[currentLang].errNoUrl, '⚠️');
+    return;
+  }
+  localStorage.setItem("mac_api_url",    urlInput);
+  localStorage.setItem("mac_api_key",    document.getElementById('api-key').value);
+  localStorage.setItem("mac_api_model",  document.getElementById('api-model').value.trim());
+  localStorage.setItem("mac_api_temp",   document.getElementById('api-temp').value);
+  localStorage.setItem("mac_api_stream", document.getElementById('api-stream').checked);
+  localStorage.setItem("mac_api_preset", document.getElementById('api-preset').value);
+  streamingEnabled = document.getElementById('api-stream').checked;
+  closeWindow('window-settings');
+}
+
+function resetToDefaults() {
+  const t = i18n[currentLang];
+  const confirmMsg = currentLang === 'zh'
+    ? '确定要恢复 DeepSeek 默认配置吗？当前的 API 设置将被重置（API Key 保留）。'
+    : 'Restore DeepSeek default settings? Current API config will be reset (API Key preserved).';
+  if (!confirm(confirmMsg)) return;
+
+  // Reset all to DeepSeek defaults (preserve API key)
+  const savedKey = document.getElementById('api-key').value;
+  document.getElementById('api-preset').value = 'deepseek';
+  document.getElementById('api-url').value    = 'https://api.deepseek.com/v1';
+  document.getElementById('api-model').value  = 'deepseek-chat';
+  document.getElementById('api-temp').value   = '0.7';
+  document.getElementById('api-stream').checked = true;
+  document.getElementById('api-key').value    = savedKey;
+
+  // Save immediately
+  localStorage.setItem("mac_api_preset", "deepseek");
+  localStorage.setItem("mac_api_url",    "https://api.deepseek.com/v1");
+  localStorage.setItem("mac_api_model",  "deepseek-chat");
+  localStorage.setItem("mac_api_temp",   "0.7");
+  localStorage.setItem("mac_api_stream", "true");
+  localStorage.setItem("mac_config_version", CONFIG_VERSION);
+  if (savedKey) localStorage.setItem("mac_api_key", savedKey);
+
+  streamingEnabled = true;
+  showAlert(currentLang === 'zh' ? '已恢复 DeepSeek 默认配置。' : 'DeepSeek defaults restored.', '✅');
+}
+
+async function testConnection() {
+  const url   = normalizeUrl(document.getElementById('api-url').value.trim());
+  const key   = document.getElementById('api-key').value;
+  const model = document.getElementById('api-model').value.trim();
+  const t = i18n[currentLang];
+
+  if (!url) { showAlert(t.errNoUrl, '⚠️'); return; }
+  if (!key && !url.includes("localhost")) { showAlert(t.errNoKey, '⚠️'); return; }
+
+  updateChatStatus('thinking');
+  const testBtn = document.getElementById('btn-test');
+  testBtn.disabled = true;
+
+  try {
+    const isAnthropic = url.includes("anthropic.com") || model.startsWith("claude");
+    let resp;
+    if (isAnthropic) {
+      resp = await fetchWithTimeout(`${url}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({ model, max_tokens: 8, messages: [{role:"user",content:"Hi"}] })
+      }, 15000);
+    } else {
+      resp = await fetchWithTimeout(`${url}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${key}`
+        },
+        body: JSON.stringify({ model, messages: [{role:"user",content:"Hi"}], max_tokens: 8 })
+      }, 15000);
+    }
+    if (resp.ok) {
+      showAlert(t.testSuccess, '✅');
+    } else {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+  } catch(err) {
+    showAlert(t.testFail + err.message, '❌');
+  } finally {
+    testBtn.disabled = false;
+    updateChatStatus('ready');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 9. ALERT / DIALOG
+// ═══════════════════════════════════════════════════════════════════
+function showAlert(msg, icon) {
+  const iconEl = document.getElementById('alert-icon');
+  const msgEl = document.getElementById('alert-message');
+  if (iconEl) iconEl.textContent = icon || '⚠️';
+  // BUG FIX: use textContent for safety instead of innerHTML
+  if (msgEl) {
+    msgEl.textContent = msg;
+  }
+  document.getElementById('alert-overlay').classList.add('show');
+}
+function closeAlert() {
+  document.getElementById('alert-overlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 10. CHAT
+// ═══════════════════════════════════════════════════════════════════
+function appendMessage(role, text) {
+  // Remove welcome static node if exists
+  const hello = document.getElementById('sys-hello');
+  if (hello) {
+    const wrapper = hello.closest('.msg-wrapper');
+    if (wrapper) wrapper.remove();
+  }
+
+  const hist = document.getElementById('chat-history');
+  const wrap = document.createElement('div');
+  wrap.className = `msg-wrapper msg-${role}`;
+
+  const roleNames = {
+    user:   currentLang === 'zh' ? '你' : 'You',
+    ai:     AI_NAME,
+    system: currentLang === 'zh' ? '系统' : 'System'
+  };
+
+  const safe = escapeHtml(text);
+
+  wrap.innerHTML = `<div class="msg-role">${roleNames[role] || role}</div><div class="msg-text">${safe}</div>`;
+  hist.appendChild(wrap);
+  hist.scrollTop = hist.scrollHeight;
+  return wrap;
+}
+
+function appendStreamMessage() {
+  // Remove welcome static node if exists
+  const hello = document.getElementById('sys-hello');
+  if (hello) {
+    const wrapper = hello.closest('.msg-wrapper');
+    if (wrapper) wrapper.remove();
+  }
+
+  const hist = document.getElementById('chat-history');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrapper msg-ai';
+  wrap.id = 'streaming-msg';
+
+  const roleName = AI_NAME;
+  wrap.innerHTML = `<div class="msg-role">${roleName}</div><div class="msg-text"><span id="stream-content"></span><span class="streaming-cursor"></span></div>`;
+  hist.appendChild(wrap);
+  hist.scrollTop = hist.scrollHeight;
+  return wrap;
+}
+
+function updateStreamMessage(text) {
+  const content = document.getElementById('stream-content');
+  if (content) content.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function clearChat() {
+  // Abort any in-flight request
+  if (abortController) { abortController.abort(); abortController = null; }
+
+  const t = i18n[currentLang];
+  if (chatHistory.length > 0 && !confirm(t.newSessionConfirm)) return;
+  chatHistory = [];
+  const hist = document.getElementById('chat-history');
+  hist.innerHTML = '';
+  // Restore system welcome
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrapper msg-system';
+  wrap.innerHTML = `<div class="msg-role">${currentLang==='zh'?'系统':'System'}</div><div class="msg-text" id="sys-hello">${i18n[currentLang].sysHello.replace(/\n/g,'<br>')}</div>`;
+  hist.appendChild(wrap);
+  updateChatStatus('ready');
+}
+
+async function sendMessage() {
+  const input  = document.getElementById('user-input');
+  const text   = input.value.trim();
+  if (!text) return;
+
+  // Easter Egg
+  if (text.includes("🦊🎂")) {
+    input.value = '';
+    triggerBombEgg("Happy Birthday! May your days be as bright as a Retina display. 🦊🎂");
+    return;
+  }
+
+  const rawUrl   = localStorage.getItem("mac_api_url")   || document.getElementById('api-url').value;
+  const key      = localStorage.getItem("mac_api_key")   || document.getElementById('api-key').value;
+  const model    = localStorage.getItem("mac_api_model") || document.getElementById('api-model').value;
+  const tempStr  = localStorage.getItem("mac_api_temp");
+  const temp     = (tempStr !== null) ? parseFloat(tempStr) : 0.7;
+  const stream   = streamingEnabled;
+
+  const url = normalizeUrl(rawUrl);
+
+  if (!key && !url.includes("localhost")) {
+    showAlert(i18n[currentLang].errNoKey, '⚠️');
+    showWindow('window-settings');
+    return;
+  }
+
+  // Add user message
+  appendMessage('user', text);
+  input.value = '';
+  autoResizeTextarea();
+  chatHistory.push({ role: "user", content: text });
+
+  // Abort previous if any
+  if (abortController) abortController.abort();
+  abortController = new AbortController();
+
+  const systemPrompt = currentLang === 'zh' ? SYSTEM_PROMPT_ZH : SYSTEM_PROMPT_EN;
+  const t = i18n[currentLang];
+
+  let loadWrap = null;
+  let streamWrap = null;
+  let fullText = "";
+
+  try {
+    const isAnthropic = url.includes("anthropic.com") || model.startsWith("claude");
+
+    if (isAnthropic) {
+      // ─── Anthropic Messages API ───
+      loadWrap = showLoadingIndicator();
+      updateChatStatus('thinking');
+
+      const resp = await fetchWithTimeout(`${url}/messages`, {
+        method: 'POST',
+        signal: abortController.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: model,
+          max_tokens: 2048,
+          temperature: temp,
+          system: systemPrompt,
+          messages: chatHistory
+        })
+      }, 60000);
+
+      removeLoadingIndicator();
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${resp.status}`);
+      }
+      const data = await resp.json();
+      const aiText = data.content?.[0]?.text || "(No response)";
+      appendMessage('ai', aiText);
+      chatHistory.push({ role: "assistant", content: aiText });
+      updateChatStatus('ready');
+
+    } else {
+      // ─── OpenAI-compatible endpoint ───
+      const msgs = [{ role: "system", content: systemPrompt }, ...chatHistory];
+
+      if (stream) {
+        // ─── Streaming mode ───
+        streamWrap = appendStreamMessage();
+        updateChatStatus('streaming');
+
+        const resp = await fetch(`${url}/chat/completions`, {
+          method: 'POST',
+          signal: abortController.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${key}`
+          },
+          body: JSON.stringify({ model, messages: msgs, temperature: temp, stream: true })
+        });
+
+        if (!resp.ok) {
+          removeStreamMessage();
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.error?.message || `HTTP ${resp.status}`);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let done = false;
+
+        while (!done) {
+          const { value, done: readerDone } = await reader.read();
+          done = readerDone;
+          if (done) break;
+
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split('\n');
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed === 'data: [DONE]') continue;
+            if (trimmed.startsWith('data: ')) {
+              try {
+                const json = JSON.parse(trimmed.slice(6));
+                const delta = json.choices?.[0]?.delta?.content;
+                if (delta) {
+                  fullText += delta;
+                  updateStreamMessage(fullText);
+                  // Auto-scroll
+                  const hist = document.getElementById('chat-history');
+                  hist.scrollTop = hist.scrollHeight;
+                }
+              } catch(e) {
+                // ignore malformed JSON
+              }
+            }
+          }
+        }
+
+        finalizeStreamMessage(fullText);
+        chatHistory.push({ role: "assistant", content: fullText });
+        updateChatStatus('ready');
+
+      } else {
+        // ─── Non-streaming mode ───
+        loadWrap = showLoadingIndicator();
+        updateChatStatus('thinking');
+
+        const resp = await fetchWithTimeout(`${url}/chat/completions`, {
+          method: 'POST',
+          signal: abortController.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${key}`
+          },
+          body: JSON.stringify({ model, messages: msgs, temperature: temp })
+        }, 60000);
+
+        removeLoadingIndicator();
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err.error?.message || `HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        const aiText = data.choices?.[0]?.message?.content || "(No response)";
+        appendMessage('ai', aiText);
+        chatHistory.push({ role: "assistant", content: aiText });
+        updateChatStatus('ready');
+      }
+    }
+
+  } catch(err) {
+    removeLoadingIndicator();
+    removeStreamMessage();
+    if (err.name === 'AbortError') {
+      appendMessage('system', currentLang === 'zh' ? '[已取消]' : '[Cancelled]');
+    } else {
+      const errMsg = currentLang === 'zh'
+        ? `[系统错误] ${err.message}`
+        : `[System Error] ${err.message}`;
+      appendMessage('system', errMsg);
+    }
+    updateChatStatus('error');
+    // Don't pop chatHistory — user message stays visible
+  } finally {
+    abortController = null;
+    document.getElementById('btn-send').disabled = false;
+    document.getElementById('user-input').focus();
+  }
+}
+
+function showLoadingIndicator() {
+  const hist = document.getElementById('chat-history');
+  const loadWrap = document.createElement('div');
+  loadWrap.className = 'msg-wrapper msg-ai';
+  loadWrap.id = 'loading-msg';
+  loadWrap.innerHTML = `
+    <div class="msg-role">${AI_NAME}</div>
+    <div class="msg-text">
+      <span class="loading-dots">${i18n[currentLang].thinking}</span>
+      <div class="thinking-bar"><div class="thinking-bar-inner"></div></div>
+    </div>`;
+  hist.appendChild(loadWrap);
+  hist.scrollTop = hist.scrollHeight;
+  return loadWrap;
+}
+
+function removeLoadingIndicator() {
+  const el = document.getElementById('loading-msg');
+  if (el) el.remove();
+}
+
+function removeStreamMessage() {
+  const el = document.getElementById('streaming-msg');
+  if (el) el.remove();
+}
+
+function finalizeStreamMessage(text) {
+  const el = document.getElementById('streaming-msg');
+  if (!el) return;
+  el.removeAttribute('id');
+  const content = el.querySelector('.msg-text');
+  if (content) {
+    content.innerHTML = escapeHtml(text).replace(/\n/g, '<br>');
+  }
+}
+
+function updateChatStatus(state) {
+  const el = document.getElementById('chat-status');
+  const t = i18n[currentLang];
+  if (!el) return;
+  const map = {
+    ready: t.statusReady,
+    thinking: t.statusThinking,
+    streaming: t.statusStreaming,
+    error: t.statusError
+  };
+  el.textContent = map[state] || '';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 11. EXPORT CHAT
+// ═══════════════════════════════════════════════════════════════════
+function exportChat() {
+  if (chatHistory.length === 0) {
+    showAlert(i18n[currentLang].newSessionConfirm, '📝');
+    return;
+  }
+  const timestamp = new Date().toISOString().replace(/[:T]/g, '-').split('.')[0];
+  const header = `=== Guide Chat Export ===\nDate: ${new Date().toLocaleString()}\nModel: ${localStorage.getItem("mac_api_model") || document.getElementById('api-model').value}\n=========================\n\n`;
+  const body = chatHistory.map(m => {
+    const role = m.role === 'user' ? (currentLang === 'zh' ? '你' : 'You') :
+                 m.role === 'assistant' ? AI_NAME : 'System';
+    return `[${role}]\n${m.content}\n`;
+  }).join('\n---\n\n');
+  const blob = new Blob([header + body], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Guide-Chat-${timestamp}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 12. KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════════════════
+function handleChatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function handleGlobalKeydown(e) {
+  // Cmd/Ctrl+W = close active window
+  if ((e.metaKey || e.ctrlKey) && e.key === 'w') {
+    e.preventDefault();
+    closeActiveWindow();
+  }
+  // Cmd/Ctrl+O = open chat
+  if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
+    e.preventDefault();
+    showWindow('window-chat');
+  }
+  // Cmd/Ctrl+N = new session
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+    e.preventDefault();
+    clearChat();
+  }
+  // Cmd/Ctrl+, = preferences
+  if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+    e.preventDefault();
+    showWindow('window-settings');
+  }
+  // Escape = close menus and modals
+  if (e.key === 'Escape') {
+    closeAllMenus();
+    closeAlert();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 13. TEXTAREA AUTO-RESIZE
+// ═══════════════════════════════════════════════════════════════════
+function autoResizeTextarea() {
+  const ta = document.getElementById('user-input');
+  ta.style.height = '44px';
+  const newHeight = Math.min(ta.scrollHeight, 120);
+  ta.style.height = newHeight + 'px';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 14. UTILITY FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════
+function normalizeUrl(url) {
+  if (!url) return '';
+  return url.replace(/\/$/, ''); // remove trailing slash
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { ...options, signal: ctrl.signal });
+    return resp;
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 15. SPECIAL ACTIONS
+// ═══════════════════════════════════════════════════════════════════
+function shutDown() {
+  document.querySelectorAll('.window').forEach(w => w.style.display = 'none');
+  document.querySelector('.desktop').style.display = 'none';
+  document.querySelector('.menubar').style.display = 'none';
+  document.body.style.background = '#000';
+  document.body.style.backgroundImage = 'none';
+  // Show shutdown message briefly
+  const msg = document.createElement('div');
+  msg.style.cssText = `position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    color:#fff;font-family:${getComputedStyle(document.body).fontFamily};font-size:14px;text-align:center;`;
+  msg.textContent = "It is now safe to switch off your Macintosh.";
+  document.body.appendChild(msg);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// 16. BOMB EASTER EGG
+// ═══════════════════════════════════════════════════════════════════
+function triggerBombEgg(customMsg) {
+  const displayMsg = customMsg || "Sorry, a system error occurred.\nError ID = 02";
+  document.getElementById('bomb-message').textContent = displayMsg;
+  document.getElementById('bomb-screen').style.display = 'flex';
+  eggInterval = setInterval(spawnFallingItem, 120);
+}
+
+function resumeFromBomb() {
+  document.getElementById('bomb-screen').style.display = 'none';
+  clearInterval(eggInterval);
+  eggInterval = null;
+  document.querySelectorAll('.falling-item').forEach(el => el.remove());
+}
+
+function spawnFallingItem() {
+  const item = document.createElement('div');
+  item.className = 'falling-item';
+  // Only fox and cake — authentic Mac look, no emoji overload
+  item.textContent = Math.random() > 0.5 ? '🦊' : '🎂';
+  item.style.left = (Math.random() * 98) + 'vw';
+  item.style.animationDuration = (Math.random() * 1.5 + 2) + 's';
+  document.getElementById('bomb-screen').appendChild(item);
+  setTimeout(() => item.remove(), 4000);
+}
+
+</script>
+</body>
+</html>
